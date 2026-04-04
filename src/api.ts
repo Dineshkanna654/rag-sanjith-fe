@@ -1,4 +1,4 @@
-import type { Source, TrustScore, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut } from './types'
+import type { Source, TrustScore, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut, HealthReport, HealResult } from './types'
 
 const API_BASE = 'http://localhost:8000'
 
@@ -183,6 +183,23 @@ export async function createOrg(data: { name: string; slug: string }): Promise<O
     body: JSON.stringify(data),
   })
   if (!res.ok) throw new Error((await res.json()).detail || 'Failed to create org')
+  return res.json()
+}
+
+// ─── KB Health ───────────────────────────────────────────────────────
+
+export async function fetchKBHealth(): Promise<HealthReport> {
+  const res = await fetch(`${API_BASE}/knowledge-bases/health`, { headers: authHeaders() })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to fetch health report')
+  return res.json()
+}
+
+export async function triggerKBHeal(): Promise<HealResult> {
+  const res = await fetch(`${API_BASE}/knowledge-bases/heal`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to trigger healing')
   return res.json()
 }
 

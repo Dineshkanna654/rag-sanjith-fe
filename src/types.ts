@@ -75,3 +75,26 @@ export interface OrgOut {
   name: string
   slug: string
 }
+
+// ─── KB Health ───────────────────────────────────────────────────────
+
+export interface HealthCheck {
+  status: 'ok' | 'warning' | 'error'
+  [key: string]: unknown
+}
+
+export interface HealthReport {
+  status: 'healthy' | 'degraded' | 'unhealthy'
+  checked_at: string
+  summary: { total_documents: number; total_chunks_pg: number; total_chunks_chroma: number }
+  checks: Record<string, HealthCheck>
+  healable_count: number
+}
+
+export interface HealResult {
+  healed_at: string
+  actions: { type: string; details?: string; chunks_removed?: number; documents_marked?: number }[]
+  issues_fixed: number
+  issues_remaining: number
+  remaining: { type: string; count: number; message: string }[]
+}
