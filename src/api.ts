@@ -1,4 +1,4 @@
-import type { Source, KnowledgeBase, KnowledgeBaseDetail } from './types'
+import type { Source, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut } from './types'
 
 const API_BASE = 'http://localhost:8000'
 
@@ -14,6 +14,7 @@ export function setToken(token: string): void {
 
 export function clearToken(): void {
   localStorage.removeItem('token')
+  localStorage.removeItem('roles')
 }
 
 function authHeaders(): Record<string, string> {
@@ -23,10 +24,15 @@ function authHeaders(): Record<string, string> {
 
 // ─── Login ───────────────────────────────────────────────────────────
 
+export function getRoles(): string[] {
+  const raw = localStorage.getItem('roles')
+  return raw ? JSON.parse(raw) : []
+}
+
 export async function login(
   username: string,
   password: string,
-): Promise<{ access_token: string; token_type: string; username: string }> {
+): Promise<{ access_token: string; token_type: string; username: string; roles: string[] }> {
   const res = await fetch(`${API_BASE}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -40,6 +46,7 @@ export async function login(
 
   const data = await res.json()
   setToken(data.access_token)
+  localStorage.setItem('roles', JSON.stringify(data.roles || []))
   return data
 }
 
@@ -84,6 +91,98 @@ export async function fetchKnowledgeBase(id: string): Promise<KnowledgeBaseDetai
     const err = await res.json()
     throw new Error(err.detail || 'Failed to fetch knowledge base')
   }
+  return res.json()
+}
+
+// ─── Admin: Users ────────────────────────────────────────────────────
+
+export async function fetchUsers(): Promise<UserOut[]> {
+  const res = await fetch(`${API_BASE}/admin/users`, { headers: authHeaders() })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to fetch users')
+  return res.json()
+}
+
+export async function createUser(data: {
+  username: string
+  password: string
+  email?: string
+  org_id?: string
+  role_names?: string[]
+}): Promise<UserOut> {
+  const res = await fetch(`${API_BASE}/admin/users`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to create user')
+  return res.json()
+}
+
+export async function updateUser(
+  userId: string,
+  data: { email?: string; is_active?: boolean; org_id?: string },
+): Promise<UserOut> {
+  const res = await fetch(`${API_BASE}/admin/users/${userId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to update user')
+  return res.json()
+}
+
+export async function assignRole(userId: string, roleName: string): Promise<UserOut> {
+  const res = await fetch(`${API_BASE}/admin/users/${userId}/roles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ role_name: roleName }),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to assign role')
+  return res.json()
+}
+
+export async function removeRole(userId: string, roleName: string): Promise<UserOut> {
+  const res = await fetch(`${API_BASE}/admin/users/${userId}/roles/${roleName}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to remove role')
+  return res.json()
+}
+
+// ─── Admin: Roles ────────────────────────────────────────────────────
+
+export async function fetchRoles(): Promise<RoleOut[]> {
+  const res = await fetch(`${API_BASE}/admin/roles`, { headers: authHeaders() })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to fetch roles')
+  return res.json()
+}
+
+export async function createRole(data: { name: string; description?: string }): Promise<RoleOut> {
+  const res = await fetch(`${API_BASE}/admin/roles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to create role')
+  return res.json()
+}
+
+// ─── Admin: Orgs ─────────────────────────────────────────────────────
+
+export async function fetchOrgs(): Promise<OrgOut[]> {
+  const res = await fetch(`${API_BASE}/admin/orgs`, { headers: authHeaders() })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to fetch orgs')
+  return res.json()
+}
+
+export async function createOrg(data: { name: string; slug: string }): Promise<OrgOut> {
+  const res = await fetch(`${API_BASE}/admin/orgs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error((await res.json()).detail || 'Failed to create org')
   return res.json()
 }
 

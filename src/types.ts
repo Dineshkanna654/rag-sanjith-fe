@@ -43,3 +43,24 @@ export interface KnowledgeBase {
 export interface KnowledgeBaseDetail extends KnowledgeBase {
   documents: KnowledgeBaseDoc[]
 }
+
+export interface UserOut {
+  id: string
+  username: string
+  email: string | null
+  org_id: string | null
+  is_active: boolean
+  roles: string[]
+}
+
+export interface RoleOut {
+  id: string
+  name: string
+  description: string | null
+}
+
+export interface OrgOut {
+  id: string
+  name: string
+  slug: string
+}

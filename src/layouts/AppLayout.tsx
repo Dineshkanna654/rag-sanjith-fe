@@ -9,9 +9,10 @@ import {
   Search,
   Settings,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { getToken, clearToken } from '../api'
+import { getToken, clearToken, getRoles } from '../api'
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
 ] as const
 
 function pageTitle(pathname: string): string {
+  if (pathname === '/settings') return 'Settings'
   const item = NAV_ITEMS.find(n => n.path === pathname)
   return item?.label ?? 'AI Assistant'
 }
@@ -75,6 +77,21 @@ export default function AppLayout() {
           ))}
         </nav>
 
+        <div className="px-4 mt-2">
+          <button
+            onClick={() => navigate('/settings')}
+            className={cn(
+              'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all',
+              location.pathname === '/settings'
+                ? 'bg-indigo-50 text-indigo-700 font-medium'
+                : 'text-gray-500 hover:bg-gray-50'
+            )}
+          >
+            <Settings size={20} />
+            <span>Settings</span>
+          </button>
+        </div>
+
         <div className="p-4 border-t border-[#E1E3E1] space-y-3">
           <button
             onClick={handleLogout}
@@ -117,7 +134,7 @@ export default function AppLayout() {
                 className="pl-10 pr-4 py-2 bg-gray-100 border-none rounded-full text-sm w-64 focus:ring-2 focus:ring-indigo-500 transition-all outline-none"
               />
             </div>
-            <button className="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition-all">
+            <button onClick={() => navigate('/settings')} className="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition-all">
               <Settings size={20} />
             </button>
             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
