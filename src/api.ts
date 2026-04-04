@@ -1,6 +1,49 @@
-import type { Source } from './types'
+import type { Source, KnowledgeBase, KnowledgeBaseDetail } from './types'
 
 const API_BASE = 'http://localhost:8000'
+
+// ─── Token helpers ───────────────────────────────────────────────────
+
+export function getToken(): string | null {
+  return localStorage.getItem('token')
+}
+
+export function setToken(token: string): void {
+  localStorage.setItem('token', token)
+}
+
+export function clearToken(): void {
+  localStorage.removeItem('token')
+}
+
+function authHeaders(): Record<string, string> {
+  const token = getToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+// ─── Login ───────────────────────────────────────────────────────────
+
+export async function login(
+  username: string,
+  password: string,
+): Promise<{ access_token: string; token_type: string; username: string }> {
+  const res = await fetch(`${API_BASE}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+
+  if (!res.ok) {
+    const err = await res.json()
+    throw new Error(err.detail || 'Login failed')
+  }
+
+  const data = await res.json()
+  setToken(data.access_token)
+  return data
+}
+
+// ─── Ingest ──────────────────────────────────────────────────────────
 
 export async function ingestFile(file: File): Promise<{ message: string }> {
   const formData = new FormData()
@@ -8,6 +51,7 @@ export async function ingestFile(file: File): Promise<{ message: string }> {
 
   const res = await fetch(`${API_BASE}/ingest`, {
     method: 'POST',
+    headers: authHeaders(),
     body: formData,
   })
 
@@ -19,6 +63,32 @@ export async function ingestFile(file: File): Promise<{ message: string }> {
   return res.json()
 }
 
+// ─── Knowledge Bases ─────────────────────────────────────────────────
+
+export async function fetchKnowledgeBases(): Promise<KnowledgeBase[]> {
+  const res = await fetch(`${API_BASE}/knowledge-bases`, {
+    headers: authHeaders(),
+  })
+  if (!res.ok) {
+    const err = await res.json()
+    throw new Error(err.detail || 'Failed to fetch knowledge bases')
+  }
+  return res.json()
+}
+
+export async function fetchKnowledgeBase(id: string): Promise<KnowledgeBaseDetail> {
+  const res = await fetch(`${API_BASE}/knowledge-bases/${id}`, {
+    headers: authHeaders(),
+  })
+  if (!res.ok) {
+    const err = await res.json()
+    throw new Error(err.detail || 'Failed to fetch knowledge base')
+  }
+  return res.json()
+}
+
+// ─── Query ───────────────────────────────────────────────────────────
+
 export async function streamQuery(
   question: string,
   onToken: (token: string) => void,
@@ -28,6 +98,7 @@ export async function streamQuery(
 ): Promise<void> {
   const res = await fetch(
     `${API_BASE}/query?q=${encodeURIComponent(question)}`,
+    { headers: authHeaders() },
   )
 
   if (!res.ok || !res.body) {

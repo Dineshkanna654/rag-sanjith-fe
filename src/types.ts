@@ -19,4 +19,27 @@ export interface UploadedFile {
   name: string
   status: 'uploading' | 'success' | 'error'
   message?: string
+  size?: number
+  addedAt: string
+}
+
+export interface KnowledgeBaseDoc {
+  id: string
+  filename: string
+  file_type: string
+  chunk_count: number
+  created_at: string | null
+}
+
+export interface KnowledgeBase {
+  id: string
+  name: string
+  description: string | null
+  org_id: string
+  document_count: number
+  status: string
+}
+
+export interface KnowledgeBaseDetail extends KnowledgeBase {
+  documents: KnowledgeBaseDoc[]
 }
