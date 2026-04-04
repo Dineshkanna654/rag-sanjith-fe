@@ -5,8 +5,9 @@ import ReactMarkdown from 'react-markdown'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { streamQuery } from '../api'
-import type { Source, Message } from '../types'
+import type { Message } from '../types'
 import SourcesPanel from '../components/SourcesPanel'
+import TrustScorePanel from '../components/TrustScorePanel'
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -51,6 +52,11 @@ export default function ChatPage() {
         (sources) => {
           setMessages(prev =>
             prev.map(m => m.id === assistantId ? { ...m, sources } : m)
+          )
+        },
+        (trustScore) => {
+          setMessages(prev =>
+            prev.map(m => m.id === assistantId ? { ...m, trustScore } : m)
           )
         },
       )
@@ -105,6 +111,9 @@ export default function ChatPage() {
                   <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                 )}
               </div>
+              {msg.role === 'assistant' && msg.trustScore && (
+                <TrustScorePanel trustScore={msg.trustScore} />
+              )}
               {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
                 <SourcesPanel sources={msg.sources} />
               )}

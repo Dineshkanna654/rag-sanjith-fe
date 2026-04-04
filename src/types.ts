@@ -8,11 +8,22 @@ export interface Source {
   }
 }
 
+export interface TrustScore {
+  retrieval_confidence: number
+  source_agreement: number
+  coverage_score: number
+  score_spread: number
+  overall: number
+  level: 'high' | 'medium' | 'low'
+  source_count: number
+}
+
 export interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
   sources?: Source[]
+  trustScore?: TrustScore
 }
 
 export interface UploadedFile {

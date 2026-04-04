@@ -1,4 +1,4 @@
-import type { Source, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut } from './types'
+import type { Source, TrustScore, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut } from './types'
 
 const API_BASE = 'http://localhost:8000'
 
@@ -194,6 +194,7 @@ export async function streamQuery(
   onDone: () => void,
   onError: (error: string) => void,
   onSources?: (sources: Source[]) => void,
+  onTrustScore?: (trustScore: TrustScore) => void,
 ): Promise<void> {
   const res = await fetch(
     `${API_BASE}/query?q=${encodeURIComponent(question)}`,
@@ -230,6 +231,8 @@ export async function streamQuery(
         const parsed = JSON.parse(data)
         if (parsed.type === 'sources' && onSources) {
           onSources(parsed.data)
+        } else if (parsed.type === 'trust_score' && onTrustScore) {
+          onTrustScore(parsed.data)
         } else if (parsed.type === 'token') {
           onToken(parsed.data)
         } else if (parsed.type === 'error') {
