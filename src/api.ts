@@ -1,3 +1,5 @@
+import type { Source } from './types'
+
 const API_BASE = 'http://localhost:8000'
 
 export async function ingestFile(file: File): Promise<{ message: string }> {
@@ -22,6 +24,7 @@ export async function streamQuery(
   onToken: (token: string) => void,
   onDone: () => void,
   onError: (error: string) => void,
+  onSources?: (sources: Source[]) => void,
 ): Promise<void> {
   const res = await fetch(
     `${API_BASE}/query?q=${encodeURIComponent(question)}`,
@@ -52,11 +55,21 @@ export async function streamQuery(
         onDone()
         return
       }
-      if (data.startsWith('[ERROR]')) {
-        onError(data.slice(8))
-        return
+
+      try {
+        const parsed = JSON.parse(data)
+        if (parsed.type === 'sources' && onSources) {
+          onSources(parsed.data)
+        } else if (parsed.type === 'token') {
+          onToken(parsed.data)
+        } else if (parsed.type === 'error') {
+          onError(parsed.data)
+          return
+        }
+      } catch {
+        // Fallback: treat as raw token for backwards compatibility
+        onToken(data)
       }
-      onToken(data)
     }
   }
 

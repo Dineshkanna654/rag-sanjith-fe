@@ -19,6 +19,8 @@ import ReactMarkdown from 'react-markdown'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { streamQuery, ingestFile } from './api'
+import type { Source } from './types'
+import SourcesPanel from './components/SourcesPanel'
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -30,6 +32,7 @@ interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
+  sources?: Source[]
 }
 
 interface UploadedFile {
@@ -228,6 +231,11 @@ export default function App() {
           )
           setStreaming(false)
         },
+        (sources) => {
+          setMessages(prev =>
+            prev.map(m => m.id === assistantId ? { ...m, sources } : m)
+          )
+        },
       )
     } catch {
       setMessages(prev =>
@@ -378,20 +386,25 @@ export default function App() {
                       key={msg.id}
                       className={cn('flex gap-4', msg.role === 'user' ? 'justify-end' : 'justify-start')}
                     >
-                      <div
-                        className={cn(
-                          'max-w-[80%] rounded-2xl p-4 shadow-sm',
-                          msg.role === 'user'
-                            ? 'bg-indigo-600 text-white rounded-tr-none'
-                            : 'bg-white border border-[#E1E3E1] text-gray-800 rounded-tl-none'
-                        )}
-                      >
-                        {msg.role === 'assistant' ? (
-                          <div className="prose prose-sm max-w-none">
-                            <ReactMarkdown>{msg.content || ' '}</ReactMarkdown>
-                          </div>
-                        ) : (
-                          <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                      <div className="max-w-[80%]">
+                        <div
+                          className={cn(
+                            'rounded-2xl p-4 shadow-sm',
+                            msg.role === 'user'
+                              ? 'bg-indigo-600 text-white rounded-tr-none'
+                              : 'bg-white border border-[#E1E3E1] text-gray-800 rounded-tl-none'
+                          )}
+                        >
+                          {msg.role === 'assistant' ? (
+                            <div className="prose prose-sm max-w-none">
+                              <ReactMarkdown>{msg.content || ' '}</ReactMarkdown>
+                            </div>
+                          ) : (
+                            <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                          )}
+                        </div>
+                        {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
+                          <SourcesPanel sources={msg.sources} />
                         )}
                       </div>
                     </div>
