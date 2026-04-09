@@ -1,4 +1,4 @@
-import type { Source, TrustScore, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut, HealthReport, HealResult } from './types'
+import type { Source, TrustScore, KnowledgeBase, KnowledgeBaseDetail, UserOut, RoleOut, OrgOut, HealthReport, HealResult, ArbitrationResult } from './types'
 
 const API_BASE = 'http://localhost:8000'
 
@@ -184,6 +184,75 @@ export async function createOrg(data: { name: string; slug: string }): Promise<O
   })
   if (!res.ok) throw new Error((await res.json()).detail || 'Failed to create org')
   return res.json()
+}
+
+// ─── Multi-LLM Arbitration ───────────────────────────────────────────
+
+export async function fetchModels(): Promise<string[]> {
+  const res = await fetch(`${API_BASE}/models`, { headers: authHeaders() })
+  if (!res.ok) throw new Error('Failed to fetch models')
+  const data = await res.json()
+  return data.models as string[]
+}
+
+export interface MultiQueryCallbacks {
+  onSources: (sources: Source[]) => void
+  onTrustScore: (trustScore: TrustScore) => void
+  onModelStart: (model: string) => void
+  onModelToken: (model: string, token: string) => void
+  onModelDone: (model: string) => void
+  onModelError: (model: string, error: string) => void
+  onArbitration: (result: ArbitrationResult) => void
+  onDone: () => void
+  onError: (error: string) => void
+}
+
+export async function streamMultiQuery(
+  question: string,
+  models: string[],
+  callbacks: MultiQueryCallbacks,
+): Promise<void> {
+  const params = new URLSearchParams({ q: question, models: models.join(',') })
+  const res = await fetch(`${API_BASE}/query/multi?${params}`, { headers: authHeaders() })
+
+  if (!res.ok || !res.body) {
+    callbacks.onError('Failed to connect to server')
+    return
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() || ''
+
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue
+      const raw = line.slice(6)
+      try {
+        const parsed = JSON.parse(raw)
+        switch (parsed.type) {
+          case 'sources':       callbacks.onSources(parsed.data); break
+          case 'trust_score':   callbacks.onTrustScore(parsed.data); break
+          case 'model_start':   callbacks.onModelStart(parsed.model); break
+          case 'model_token':   callbacks.onModelToken(parsed.model, parsed.data); break
+          case 'model_done':    callbacks.onModelDone(parsed.model); break
+          case 'model_error':   callbacks.onModelError(parsed.model, parsed.data); break
+          case 'arbitration':   callbacks.onArbitration(parsed.data); break
+          case 'done':          callbacks.onDone(); return
+          case 'error':         callbacks.onError(parsed.data); return
+        }
+      } catch { /* skip malformed lines */ }
+    }
+  }
+
+  callbacks.onDone()
 }
 
 // ─── KB Health ───────────────────────────────────────────────────────

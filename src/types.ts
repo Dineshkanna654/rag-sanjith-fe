@@ -76,6 +76,40 @@ export interface OrgOut {
   slug: string
 }
 
+// ─── Multi-LLM Arbitration ───────────────────────────────────────────
+
+export interface ModelScore {
+  citation_score: number
+  length_score: number
+  keyword_score: number
+  total: number
+}
+
+export interface ArbitrationResult {
+  winner: string
+  scores: Record<string, ModelScore>
+  reason: string
+}
+
+export interface ModelResponse {
+  model: string
+  content: string
+  done: boolean
+  error?: string
+}
+
+export interface MultiMessage {
+  id: string
+  role: 'user' | 'assistant'
+  isMulti: true
+  question: string
+  models: string[]
+  responses: Record<string, ModelResponse>
+  sources?: Source[]
+  trustScore?: TrustScore
+  arbitration?: ArbitrationResult
+}
+
 // ─── KB Health ───────────────────────────────────────────────────────
 
 export interface HealthCheck {
